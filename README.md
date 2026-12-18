@@ -5,9 +5,17 @@
 ## 用户如何订阅
 
 1. 打开 BiliPai → **设置 → 插件中心 → 外部扩展 → 管理扩展源**
-2. 添加以下 `registry.json` 订阅地址（GitHub Pages 已验签）：
+2. 添加以下 `registry.json` 订阅地址（GitHub Pages 已验签，新版客户端已默认内置）：
    - `https://jay3-yy.github.io/BiliPai-Plugins/registry.json`
 3. 列表出现「已验签」徽章后即可按槽位浏览、审查源码并一键安装。
+
+## 开发者文档
+
+- [BPX v2 开发者文档总览](./docs/README.md)
+- [八大宿主插槽与 QuickJS 沙盒运行时](./docs/SLOTS_AND_RUNTIME.md)
+- [评论输入扩展开发指南（`comment.composer`）](./docs/COMMENT_COMPOSER.md)
+- [TypeScript 类型声明 `types/bpx-env.d.ts`](./types/bpx-env.d.ts)
+- [投稿与审稿规范](./CONTRIBUTING.md)
 
 ---
 
