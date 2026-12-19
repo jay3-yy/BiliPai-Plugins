@@ -1,51 +1,80 @@
-# 八大宿主插槽与 QuickJS 沙盒运行时
+# BPX v2 扩展开发契约
 
-## 八大挂载槽（Host Slots）
+新扩展使用 BPX v2。宿主负责渲染界面，作者提供规则或脚本。传统内容源 `.bilipai.js` 使用独立的 `BiliPaiPlugin` 和 `requiredApi`（当前支持 1、2）。传统接口使用同步 HTTP、`response.code` 和 `BiliPai.dom.parse`，请勿直接套用 BPX 示例。
 
-新扩展统一推荐 `bpxVersion: 2`（非 `video_detail` 的 `action.menu` 目标、`permissions.events` 与 `comment.composer` 的 `action: "script"` 均要求 `bpxVersion: 2`）。
+## 最小示例
 
-| `slot` | 挂载位置 | 形态 | 超时 | 示例 |
-| --- | --- | --- | --- | --- |
-| `detail.companion` | 视频详情页伴侣胶囊与半屏面板（支持流式 `emit`、可点击 HTTPS 链接、时间戳跳转、`callbackAction`） | `.bpx.js` | 25s | [`link-radar.bpx.js`](../extensions/link-radar.bpx.js)、[`ai-summary.bpx.js`](../extensions/ai-summary.bpx.js) |
-| `action.menu` | 5 处快捷菜单（`video_detail` / `video_card` / `related_video` / `comment` / `player_more`） | `.bpx.js` | 10s | [`menu-notes.bpx.js`](../extensions/menu-notes.bpx.js)、[`quick-copy-meta.bpx.js`](../extensions/quick-copy-meta.bpx.js) |
-| `player.track` | 播放器进度条章节打点、外挂字幕轨、外挂弹幕 | `.bpx.js` | 12s | [`desc-chapters.bpx.js`](../extensions/desc-chapters.bpx.js)、[`external-danmaku.bpx.js`](../extensions/external-danmaku.bpx.js) |
-| `home.lens` | 首页推荐流重排与徽标 | `.bpx.js` | 2.5s | [`scene-lens.bpx.js`](../extensions/scene-lens.bpx.js)、[`hidden-gems-lens.bpx.js`](../extensions/hidden-gems-lens.bpx.js) |
-| `community.craft` | 视频评论区置顶摘要卡与刷屏折叠 | `.bpx.js` | 2.5s | [`comment-rep.bpx.js`](../extensions/comment-rep.bpx.js) |
-| `comment.composer` | 评论输入面板扩展键盘、颜文字、本地/HTTPS 图片表情包及受控草稿改写 | `.bpx.json` / `.bpx.js` | 10s（脚本） | [`comment-keyboard.bpx.json`](../extensions/comment-keyboard.bpx.json)、[`comment-formatter.bpx.js`](../extensions/comment-formatter.bpx.js) |
-| `feed.pipe` | 首页/搜索推荐流声明式规则（`hide` / `fold` / `badge` / `rewriteTitle`） | `.bpx.json` | 原生快路径 | [`declickbait.bpx.json`](../extensions/declickbait.bpx.json) |
-| `theme.skin` | 浅色 / 深色 / 液态玻璃三材质光学配色 Token | `.bpx.json` | 原生快路径 | [`three-material-skin.bpx.json`](../extensions/three-material-skin.bpx.json) |
+保存为 `hello.bpx.js`。在插件中心导入并启用后，从视频详情快捷菜单触发。省略 `entry` 时，宿主调用 `onAction`。
 
-## QuickJS 沙盒运行时接口
+```js
+globalThis.BPX = {
+  manifest: {
+    bpxVersion: 2,
+    id: "community.example.hello",
+    name: "查看标题",
+    version: "1.0.0",
+    author: { name: "示例作者" },
+    mounts: [{ slot: "action.menu" }],
+    permissions: { videoContext: ["metadata"] }
+  },
+  handlers: {
+    onAction(ctx) { return { toast: ctx.title || "暂无标题" } }
+  }
+}
+```
 
-Android 宿主在独立进程 QuickJS 沙盒（24 MiB 内存、1 MiB 栈、硬超时中断）中执行 `.bpx.js`。可用桥接仅限 `globalThis.BiliPai`：
+脚本用可静态提取的字面量声明 `manifest`。纯声明式 `.bpx.json` 顶层直接写清单字段。单文件上限 192 KiB。ID 匹配 `^[a-z0-9]+(\.[a-z0-9_]+){1,4}$`，最多 64 个字符。填写非空 `name`、`author.name` 和至少一个 `mounts`。同一插槽内的挂载 `id` 唯一，默认 `main`。可以补充 `description`、`license` 和 `licenseNote`。
 
-- `BiliPai.http.get(url, headers?)` / `post(url, body, headers?)` / `streamSse(url, init, onEvent)`
-  - 物理无 Cookie、禁止重定向、拦截内网/回环/代理连接；
-  - 仅允许 `permissions.networkDomains` 中精确声明的 HTTPS 域名（禁止通配符 `*`）；
-  - 返回 `{ status, ok, body, headers }`。
-- `BiliPai.html.parse(html, baseUri?)`：原生 Jsoup 解析，支持 `.select()` / `.selectOne()` 嵌套查询。
-- `BiliPai.crypto.{md5, sha256, hmacSha256, base64Encode, base64Decode}`。
-- `BiliPai.storage.{get, set, remove}`：需 `permissions.storage: true`，单值 ≤ 64 KiB、最多 128 键、按账号与命名空间隔离。
-- `BiliPai.log(level?, msg)` 与 `console.{debug, log, info, warn, error}`。
+## 版本兼容与迁移
 
-**禁止假设存在** `fetch`、`XMLHttpRequest`、`WebSocket`、`localStorage`、`window`、`document` 或任何浏览器 DOM 全局对象。
+| 字段 | 作用 | 处理方式 |
+| --- | --- | --- |
+| `bpxVersion` | 协议版本 | 支持 1 和 2。v1 进入兼容维护期，工具给出 `DEPRECATED_BPX_VERSION` 提示，仍可安装。未知协议拒绝加载。历史清单缺省时按 2 处理。 |
+| `minAppVersionCode` | 可选的最低应用版本码 | 正整数，上限 2147483647。取作者要求、功能要求与订阅源下限的最大值。v2 源条目下限为 685，评论输入为 686。v1 未指定时 1 表示没有额外要求。 |
+| `version` | 扩展自己的发行版本 | 使用 `1.2.0`、`1.2.0-rc.2` 等版本号。相同核心版本下，正式版高于预发布版，数字标识按数值排序，忽略 `+build`。历史清单缺省按 `1.0.0` 处理。 |
+| `registryVersion` | 订阅源格式 | 目前为 1，独立于 BPX 协议。缺省按 1 处理。 |
 
-## 权限字段
+升级扩展时保留原 ID，提高 `version`。使用新增能力时，声明所需最低版本码。订阅列表先检查条目，下载后再检查源码清单。本地文件、粘贴、回退和恢复也检查清单。不兼容的更新不能覆盖当前安装。老客户端可能忽略清单新增字段，发布时务必保留源条目的最低版本码。
 
-| 字段 | 说明 |
-| --- | --- |
-| `videoContext` | 可选子集：`metadata`、`subtitles`、`comments`、`candidates`、`historySummary`、`playbackPosition` |
-| `networkDomains` | 精确 HTTPS 域名白名单（最多 64 个） |
-| `storage` | 允许使用 `BiliPai.storage.*` |
-| `clipboardWrite` | 允许 `action.menu` 或面板按钮返回 `copyText` |
-| `openExternalLink` | 允许返回外部 HTTPS `openUri` |
-| `draftRead` | 允许用户在评论输入面板**主动点击** `script` 按键时读取当前 `draft` 与 `selection`（不具备发送评论权限） |
-| `events` | BPX v2 脚本可订阅生命周期事件：`installed` / `updated` / `enabled` / `settingsChanged` / `restored` / `accountChanged` / `resumed` |
+- v1 迁移到 v2 时，先保留原处理函数与权限，再分别启用新入口。非详情菜单、生命周期事件和评论脚本按键要求 v2。
+- `BiliPai.bpxVersion` 表示宿主支持的最高协议版本，`BiliPai.appVersionCode` 表示应用版本码。早期客户端可能没有这两个属性，可选功能应先检测对应方法是否存在。
+- 兼容版本仅新增可选字段。弃用时先在校验器和类型说明中给出替代方案，保留旧协议读取能力。破坏性变更须升级协议并提供迁移说明。当前没有 v1 停用日期。
+- 旧皮肤的 `PLAYER_CHROME` 映射到 `PLAYER_PROGRESS`。弹幕时间优先写 `timeSec`，旧 `timeMs` 仍可读取。请勿同时提供两种时间单位。
 
-## 资源限制与安全规范
+## 八个插槽
 
-- 单文件源码上限：`192 KiB`（`MAX_BPX_SOURCE_BYTES`）。
-- 声明式设置项 `type`：`header`、`divider`、`switch`、`segment`、`select`、`slider`、`text`、`secret`、`stringList`。`secret` 严禁设置 `default`，导出与跨设备迁移时会自动剔除。
-- `theme.skin` 必须提供 `licenseNote`，且 `liquidGlass.tintOpacity` 位于 `0.08..0.45`。
-- 脚本保持明文可读、无混淆、无灾难性回溯正则（ReDoS）。
-- 不得借用用户登录凭证、绕过付费鉴权或嵌入侵权资源。
+脚本处理函数接收按权限裁剪的 `ctx` 和类型化 `settings`。下表前五项可以省略 `mount.entry`，也可指定自定义函数名。所有函数都放在 `handlers` 中。
+
+| 插槽 | 默认入口与时限 | 输入与返回 |
+| --- | --- | --- |
+| `detail.companion` | `onOpenSheet`，25 秒 | 视频元数据、字幕。返回 `{ blocks }`，可用第三个参数 `emit` 推送完整文档。支持 markdown、timestamps、kv、callout、table、actions。交互按钮可用 `callbackAction` 和 `callbackPayload` 回传到 `ctx.callback`。 |
+| `action.menu` | `onAction`，10 秒 | 根据 `target` 提供上下文。返回至少一个有效的 `toast`、`copyText`、`openUri`、`sheet`。 |
+| `player.track` | `loadTracks`，12 秒 | 视频元数据。返回章节 `markers[{startSec,endSec,label}]`、字幕 `subtitles[{fromSec,toSec,content}]` 或弹幕 `danmaku[{timeSec,text}]`。 |
+| `home.lens` | `rerankCandidates`，2.5 秒 | 最多 60 条 `candidates` 和可选 `consumedBvids`。返回 `[{bvid,score,reasonBadge}]`。仅重排已有候选，不创建频道。 |
+| `community.craft` | `enhanceComments`，2.5 秒 | 根据 `comments` 返回 `pinnedCard` 和 `foldRpids`。保留字符串形式的长评论 ID。 |
+| `comment.composer` | `composer.tabs`，脚本按键 10 秒 | JSON 支持键盘、颜文字和表情。JS 的 `action: "script"` 按键先用按键 `entry`，否则用挂载 `entry`，至少指定一处。返回 `insertText`、`replaceText`、`choices` 或 `toast`。只编辑草稿，发送由用户决定。 |
+| `feed.pipe` | 声明式 `rules` | 使用 hide、fold、badge、rewriteTitle。`fold` 与 `hide` 都会从主列表过滤命中项，`badge` 写入推荐理由。最多 256 条规则，条件深度最多 16，正则最多 512 字符。不调用 JS 批处理函数。 |
+| `theme.skin` | 声明式 `skin` | 设置 `surfaces` 与 `tokens.light`、`tokens.dark`、`tokens.liquidGlass`。填写至少 4 字符的 `licenseNote`。若指定 `tintOpacity`，范围为 0.08 至 0.45。 |
+
+## 权限与运行时
+
+- `permissions.videoContext` 允许 `metadata`、`subtitles`、`comments`、`candidates`、`historySummary`、`playbackPosition`。只传当前入口可用的内容。`historySummary` 仅提供已消费的视频 ID 摘要。
+- 菜单 `target` 可选 `video_detail`（默认）、`video_card`、`related_video`、`comment`、`player_more`。评论入口需要 `comments` 才能读 `ctx.comment`，播放器入口需要 `playbackPosition` 才能读 `positionMs`。
+- `draftRead` 仅在用户点击评论脚本按键时提供 `draft` 与 `selection`。复制和打开 HTTPS 外链分别需要 `clipboardWrite`、`openExternalLink`。`externalPlayback` 为预留权限。
+- `BiliPai.http.get/post` 异步返回 `{status,ok,body,headers}`。`streamSse(url, init, onEvent)` 通过回调传递 `{data}`，完成时不返回响应对象。`networkDomains` 最多 64 个精确公网域名。仅允许 HTTPS，禁止通配符、IP、内网和重定向。宿主不提供登录 Cookie。
+- `BiliPai.html.parse(html, baseUri?)` 支持 `select`、`selectOne`。`BiliPai.crypto` 提供 md5、sha256、hmacSha256、base64Encode、base64Decode。`storage: true` 开放异步 `BiliPai.storage.get/set/remove`，按账号与扩展隔离，单值最多 64 KiB，最多 128 个键。
+- 使用 `BiliPai.log` 或 `console` 记录非敏感信息。独立 QuickJS 进程限制为 24 MiB 内存、1 MiB 栈。没有浏览器 DOM、fetch、WebSocket 或 `BiliPai.ws`。
+- `settings` 控件支持 header、divider、switch、segment、select、slider、text、secret、stringList。用 `visibleWhen: {key, equals}` 控制显示。可编辑项的 key 唯一。secret 禁止默认值。密钥不写进源码或日志。
+- `permissions.events` 可订阅 installed、updated、enabled、settingsChanged、restored、accountChanged、resumed。实现 `handlers.onEvent({type, version, sequence})`。回调离线运行，限时 2 秒，不提供设置或身份信息，不保证重放。
+
+## 自检与发布
+
+主仓库使用 `plugins/tools/`，独立仓库使用 `scripts/`。以下命令从独立仓库根目录执行。
+
+```bash
+node scripts/create-bpx.mjs community.example.demo --slot=detail.companion
+node scripts/validate-bpx.mjs ./demo --target-app-code=686
+node scripts/run-bpx.mjs ./demo/demo.bpx.js --target-app-code=686
+```
+
+静态检查不执行扩展。社区工具额外检查源码可读性、疑似混淆和正则风险。使用 `node --test plugins/tools/bpx-compatibility.test.mjs` 可单独检查兼容行为。错误阻止通过，警告保留预览和投稿能力。未提供目标版本时，校验器报告最低要求，试跑器按参考应用版本执行。仅试跑可信代码，Node 模拟器无法代替 QuickJS 的隔离、网络和原生渲染。发布工具 `build-registry.mjs` 自动计算每个条目的最低版本，`--min-app-version-code` 只能提高下限。签名覆盖规范化扩展源码，请把硬性要求写入源码清单。

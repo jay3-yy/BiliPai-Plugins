@@ -6,7 +6,7 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [八大插槽与沙盒运行时](./SLOTS_AND_RUNTIME.md) | 全部 8 个挂载槽、`globalThis.BiliPai` QuickJS API、权限矩阵、超时/体积限制与签名吊销规则 |
+| [协议、版本兼容与八个插槽](./SLOTS_AND_RUNTIME.md) | 全部 8 个挂载槽、`globalThis.BiliPai` QuickJS API、权限矩阵、超时/体积限制与签名吊销规则 |
 | [评论输入扩展开发指南（`comment.composer`）](./COMMENT_COMPOSER.md) | 自定义键盘、颜文字、长按变体、零代码常用语、`draftRead` 脚本改写、`choices` 候选与本地 `.zip` 表情包 |
 | [类型声明 `bpx-env.d.ts`](../types/bpx-env.d.ts) | VS Code / WebStorm 智能补全与完整契约定义 |
 | [投稿与审稿规范](../CONTRIBUTING.md) | ID 命名、明文可读、最小权限、版本升级与 PR 流程 |
@@ -22,6 +22,8 @@ node scripts/create-bpx.mjs community.yourname.my_ext --slot=detail.companion
 node scripts/create-bpx.mjs community.yourname.my_keys --slot=comment.composer
 
 # 2. 静态合规体检（与 PR CI 完全一致）
+node scripts/validate-bpx.mjs ./my_ext --target-app-code=686
+node scripts/validate-bpx.mjs ./my_keys --target-app-code=686
 node scripts/validate-bpx.mjs extensions
 
 # 3. 电脑端本地沙盒试跑（支持离线与 --allow-network）
@@ -32,7 +34,7 @@ node scripts/run-bpx.mjs extensions/bangumi-wiki.bpx.js --allow-network
 ## 文件形态
 
 - **声明式规则 / 主题 / 自定义键盘（`.bpx.json`）**：顶层直接是 manifest 字段，零 JS 执行开销，适合 `feed.pipe`、`theme.skin` 与纯按键/表情类 `comment.composer`。
-- **脚本扩展（`.bpx.js`）**：声明 `globalThis.BPX = { manifest: { ... }, handlers: { ... } }`，`manifest` 必须为纯静态字面量对象，`mount.entry`（或按键 `entry`）与 `handlers` 键名一致。首行加 `/// <reference path="../types/bpx-env.d.ts" />` 可获得完整补全。
+- **脚本扩展（`.bpx.js`）**：声明 `globalThis.BPX = { manifest: { ... }, handlers: { ... } }`，`manifest` 必须为纯静态字面量对象，显式指定的 `entry` 与 `handlers` 键名一致。常规脚本可省略入口名并使用默认处理函数，评论脚本按键必须在按键或挂载上指定入口。首行加 `/// <reference path="../types/bpx-env.d.ts" />` 可获得完整补全。
 
 ## 真机安装与调试
 

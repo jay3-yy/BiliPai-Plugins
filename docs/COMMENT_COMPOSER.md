@@ -80,7 +80,7 @@
   - `style`：`normal`（默认）、`accent`、`muted`。
   - `variants`（最多 12 项，单项 ≤ 200 字符）：长按按钮弹出变体菜单，选中后同样支持变量替换与撤销。
   - `imageUrl`：`stickers` 必填；HTTPS URL 必须声明在 `permissions.networkDomains`（单图 ≤ 4 MiB，仅接受 PNG / JPEG / GIF / WebP 魔数，LRU 缓存上限 `64 MiB`），点击后作为真实评论图片附件上传。
-  - `entry`：`action: "script"` 时的 `handlers` 函数名。
+  - `entry`：`action: "script"` 时的 `handlers` 函数名。省略时读取挂载的 `entry`，两处至少填写一处。
 
 ---
 

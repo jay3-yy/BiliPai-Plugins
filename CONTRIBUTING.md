@@ -27,7 +27,7 @@ node scripts/run-bpx.mjs extensions/<你的文件>.bpx.js --allow-network
 
 ## 2. 必须遵守的审稿红线
 
-1. **ID 命名规范**：反向域名全小写，推荐使用 `community.<你的昵称>.<功能名>`（5..64 字符），后续升级不得变更 ID。
+1. **ID 命名规范**：反向域名全小写，推荐使用 `community.<你的昵称>.<功能名>`（最多 64 字符），后续升级不得变更 ID。
 2. **明文可读**：严禁压缩、混淆代码（单行长度不超过 450 字符，禁止 `_0x...` 等混淆标识符）。
 3. **最小权限原则**：
    - `permissions.videoContext` 仅声明实际读取的字段；
@@ -44,8 +44,11 @@ node scripts/run-bpx.mjs extensions/<你的文件>.bpx.js --allow-network
 
 ## 3. 版本升级规范
 
+[协议与迁移说明](./docs/SLOTS_AND_RUNTIME.md) 列出各入口的协议要求。新扩展使用 BPX v2。用 `minAppVersionCode` 声明最低应用版本码，使用 `node scripts/validate-bpx.mjs extensions --target-app-code=686` 检查目标版本。v1 的迁移警告不阻止投稿。
+
+
 - 每次功能或修复更新请按 SemVer 递增 `manifest.version`（如 `1.0.0` → `1.0.1`）；
-- 保持 `manifest.id` 与签名源一致，以便用户在 BiliPai 升级扩展时无损继承原有设置与密钥（权限未扩大且设置项类型兼容时自动继承）。
+- 保持 `manifest.id` 与签名源一致，宿主核对来源、签名、权限和挂载位置后，只继承同名且类型不变的设置。
 
 ---
 
