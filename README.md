@@ -1,6 +1,6 @@
 # BiliPai 社区扩展源（Standalone BPX v2 Registry）
 
-本目录是一套**可独立建仓运行**的 BiliPai BPX v2 社区扩展仓库模板（可直接推送到独立仓库如 `jay3-yy/BiliPai-Plugins`）。
+本仓库提供 BPX 扩展、开发工具和签名订阅源。新作者请先阅读[版本兼容与最小示例](./docs/SLOTS_AND_RUNTIME.md)。
 
 ## 用户如何订阅
 
@@ -12,10 +12,19 @@
 ## 开发者文档
 
 - [BPX v2 开发者文档总览](./docs/README.md)
-- [八大宿主插槽与 QuickJS 沙盒运行时](./docs/SLOTS_AND_RUNTIME.md)
+- [十一大宿主插槽与 QuickJS 沙盒运行时](./docs/SLOTS_AND_RUNTIME.md)
 - [评论输入扩展开发指南（`comment.composer`）](./docs/COMMENT_COMPOSER.md)
 - [TypeScript 类型声明 `types/bpx-env.d.ts`](./types/bpx-env.d.ts)
 - [投稿与审稿规范](./CONTRIBUTING.md)
+
+## 新增精选扩展（P1 能力示范）
+
+| 文件 | 插槽 | 说明 |
+| :--- | :--- | :--- |
+| [`extensions/study-assistant.bpx.js`](./extensions/study-assistant.bpx.js) | `detail.companion` | 视频学习笔记与重点清单（纯本地，`form` + `list` + `push`/`pop` + `storage`） |
+| [`extensions/quick-translate.bpx.js`](./extensions/quick-translate.bpx.js) | `action.menu` | 评论与标题简介一键翻译（自备 DeepSeek / OpenAI Key，支持双语对照） |
+| [`extensions/smart-study-player.bpx.js`](./extensions/smart-study-player.bpx.js) | `player.control` | 智能学习倍速、片头跳过与播完休息提醒（离线运行，`permissions.playerControl`） |
+| [`extensions/github-tech-radar.bpx.js`](./extensions/github-tech-radar.bpx.js) | `channel.feed` / `search.source` | GitHub 开源热门频道与仓库聚合搜索（免登录公开 API） |
 
 ---
 
@@ -45,6 +54,10 @@ node scripts/build-registry.mjs --keygen --key-out-dir=/tmp/bpx-keys
    - 生成带 `publicKeyPem` 的 `registry.json`，复验所有签名后自动发布到 GitHub Pages。
 
 ---
+
+## 维护工具与类型
+
+工具、类型和协议文档由 BiliPai 主仓库的 `plugins/tools/sync-bpx.mjs` 同步。独立仓库可直接运行 `node --test scripts/bpx-compatibility.test.mjs` 检查历史扩展和版本边界。提交时请一并更新测试和迁移说明。
 
 ## 社区作者如何开发与投稿
 
